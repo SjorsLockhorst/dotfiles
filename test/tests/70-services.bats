@@ -27,6 +27,11 @@ enabled_and_running() {
     grep -q '^Server = https://' /etc/pacman.d/mirrorlist
 }
 
+@test "Arch news is checked before upgrades, starting from what is already out" {
+    grep -q '^AbortOnFail' /usr/share/libalpm/hooks/00-informant.hook
+    [ -s /var/lib/informant.dat ]
+}
+
 @test "desktop services are enabled and running" {
     skip_unless hyprland
     enabled_and_running sddm.service NetworkManager.service power-profiles-daemon.service \

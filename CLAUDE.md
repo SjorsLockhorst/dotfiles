@@ -290,6 +290,15 @@ Some runtime state affects behavior but is not in this repo, so it won't move wi
   `test/vm/tests/rebooted.bats` what a reboot shows. Hardware the VM lacks (NPU, fingerprint
   reader, GPU): `system-apply --check --diff` on the laptop.
 
+## Arch news (informant)
+- informant's pacman hook stops an upgrade (`pacman -Syu`, `yay -Syu`) while there is unread Arch
+  news. One item: it's printed and marked read, so run the upgrade again. More: `sudo informant read`
+  first. Plain installs aren't checked, and without network it lets the upgrade through.
+- `system/tasks/informant.yml` marks the news that's already out as read, once (while
+  `/var/lib/informant.dat` is empty), or the first upgrade would stop on old items.
+- Don't join the `informant` group to skip the sudo: root unpickles that group-writable file, so
+  whoever can write it can become root.
+
 ## Backups (borg)
 - One-time setup (borgbackup user, keys, repos, `/home/borgbackup/backup_<target>.sh`) is done by the
   `dot_playbooks/` ansible playbooks, run by hand. Not part of `chezmoi apply`.

@@ -9,6 +9,7 @@ system_packages:
     - timeshift              # timeshift
     - reflector              # reflector
     - pacman-contrib         # services: paccache.timer
+    - informant              # informant: unread Arch news stops an upgrade
   # Only with hyprland
   desktop:
     - sddm                   # sddm, services: the login screen

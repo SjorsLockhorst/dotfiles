@@ -1,0 +1,14 @@
+# Unread Arch news stops an upgrade: informant's own pacman hook runs before
+# pacman -Syu (and yay's), sorted before timeshift-autosnap's, so a stopped
+# upgrade makes no snapshot. Read the news with `sudo informant read`.
+
+# The package creates the file empty. Then every item in the feed is unread,
+# and the first upgrade would stop on news from before the install.
+- name: Look for the list of read news
+  ansible.builtin.stat:
+    path: /var/lib/informant.dat
+  register: informant_readlist
+
+- name: News from before the install counts as read
+  ansible.builtin.command: informant read --all
+  when: informant_readlist.stat.size | default(0) == 0

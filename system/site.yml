@@ -97,6 +97,10 @@
       ansible.builtin.import_tasks: tasks/reflector.yml
       when: is_arch and not previewing_installs
 
+    - name: Arch news
+      ansible.builtin.import_tasks: tasks/informant.yml
+      when: is_arch and not previewing_installs
+
     - name: Snapshots
       ansible.builtin.import_tasks: tasks/timeshift.yml
       when: is_arch and root_is_btrfs and not previewing_installs
