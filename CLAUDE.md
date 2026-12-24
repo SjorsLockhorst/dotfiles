@@ -263,6 +263,9 @@ Some runtime state affects behavior but is not in this repo, so it won't move wi
 - The NPU part runs only where both `/sys/bus/pci/drivers/amdxdna` and `/dev/accel/accel0` exist:
   an NPU this machine can use, so not in the VM. The laptop's `system-apply --check --diff` covers
   it. Fingerprint enrolment stays manual (`fprintd-enroll`).
+- Kernel parameters go in `system/tasks/grub_cmdline.yml` (never by hand in `/etc/default/grub`:
+  `amdgpu.sg_display=0` was once, and got dropped). It's added where `/sys/bus/pci/drivers/amdgpu`
+  exists (`amdgpu_present`): a workaround for display-memory errors on this laptop, not in the VM.
 - The packages the playbook sets up are in `system/vars/<os_family>.yml` (installed first, in one
   `ansible.builtin.package` call, so names can differ per OS). The general tool lists, AUR packages
   (yay's sudo needs a terminal, which Ansible doesn't give it), `ansible` itself and user-level setup
@@ -286,7 +289,7 @@ Some runtime state affects behavior but is not in this repo, so it won't move wi
   and `grub-mkconfig` only where `/boot/grub/grub.cfg` exists (GRUB is the bootloader).
 - Tests: the VM test's dotfiles phase runs the playbook through `chezmoi init --apply`.
   `60-desktop` and `70-services` check what it set up; `80-system.bats` that a second run changes
-  nothing, and the `allow-discards` edit on stand-in files (with and without LUKS);
+  nothing, and the `allow-discards` and `amdgpu.sg_display=0` edits on stand-in files;
   `test/vm/tests/rebooted.bats` what a reboot shows. Hardware the VM lacks (NPU, fingerprint
   reader, GPU): `system-apply --check --diff` on the laptop.
 

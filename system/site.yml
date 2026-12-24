@@ -29,6 +29,11 @@
       ansible.builtin.set_fact:
         npu_present: "{{ npu_paths.results | selectattr('stat.exists') | list | length == 2 }}"
 
+    - name: Look for an AMD GPU (amdgpu driver)
+      ansible.builtin.stat:
+        path: /sys/bus/pci/drivers/amdgpu
+      register: amdgpu_driver
+
     # A section, not uncommenting the stock "#[multilib]": works whatever
     # pacman.conf looks like.
     - name: The multilib repo is on (Steam)
@@ -86,6 +91,7 @@
       ansible.builtin.set_fact:
         is_arch: "{{ ansible_facts.os_family == 'Archlinux' }}"
         root_is_btrfs: "{{ root_fstype.stdout == 'btrfs' }}"
+        amdgpu_present: "{{ amdgpu_driver.stat.exists }}"
         previewing_installs: "{{ ansible_check_mode and (system_packages_install is changed or multilib is changed) }}"
 
   tasks:

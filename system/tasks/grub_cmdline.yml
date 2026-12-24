@@ -8,3 +8,16 @@
     regexp: '^(GRUB_CMDLINE_LINUX="(?:[^"]*\s)?cryptdevice=[^\s:"]+:[^\s:"]+)(?=[\s"])'
     replace: '\1:allow-discards'
   notify: Regenerate grub.cfg
+
+# Scatter/gather display (scanout buffers in system memory) on the Framework 13
+# AI 300: without it off, amdgpu logged "prepare_fb ... bind failed", "Not
+# enough memory for command submission" and flip_done timeouts (Dec 2025 to Mar
+# 2026); none in the 8 months with it off. No upstream fix found as of 2026-11.
+# Only adds it when amdgpu.sg_display isn't set yet, so an explicit =1 stays.
+- name: Scatter/gather display off on an AMD GPU
+  ansible.builtin.replace:
+    path: "{{ grub_default }}"
+    regexp: '^(GRUB_CMDLINE_LINUX="(?![^"]*\bamdgpu\.sg_display=)[^"]*?)\s*"'
+    replace: '\1 amdgpu.sg_display=0"'
+  when: amdgpu_present | bool
+  notify: Regenerate grub.cfg
