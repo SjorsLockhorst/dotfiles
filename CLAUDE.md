@@ -29,7 +29,6 @@ On the laptop (not in the repo):
 - 6 manual timeshift snapshots from 2025 hold a year-old system: keep "After first install",
   delete the rest.
 - Go through `test/out/vm/packages-not-in-dotfiles.txt` (85 packages) before a real reinstall.
-- The home network's first nameserver doesn't answer, so every lookup waits for a timeout.
 
 ## Critical workflow rule
 
