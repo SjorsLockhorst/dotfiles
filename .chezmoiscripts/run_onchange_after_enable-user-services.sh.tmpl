@@ -1,7 +1,8 @@
 {{ if (eq .chezmoi.osRelease.id "arch") -}}
 #!/bin/bash
 # Enable and start the user services the configs rely on. System services are
-# in system/tasks/services.yml.
+# in system/tasks/services.yml. lemond is in system/tasks/npu.yml: that playbook
+# installs its package, and runs after this script.
 set -euo pipefail
 
 # alpaca (127.0.0.1:3128) is the browser's proxy; this reloads it when ./z tenant changes the PAC.

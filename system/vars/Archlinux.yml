@@ -35,6 +35,7 @@ system_packages:
     - xrt
     - xrt-plugin-amdxdna
     - fastflowlm
+    - lemonade-server        # npu: lemond, the server for those LLMs
 
 # shell: the login shell, as listed in /etc/shells. Not `command -v zsh`: that
 # can give /usr/sbin/zsh (a symlink), which sddm doesn't list on the login screen.

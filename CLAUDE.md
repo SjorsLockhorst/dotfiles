@@ -243,8 +243,10 @@ Some runtime state affects behavior but is not in this repo, so it won't move wi
   lists; one the system config sets up goes in `system/vars/Archlinux.yml` instead (`10-packages`
   checks both). A daemon must be enabled in `system/tasks/services.yml` (a fresh install leaves
   services off; user units go in `run_onchange_after_enable-user-services.sh.tmpl`, and their
-  package too: `alpaca-proxy` once wasn't, which stopped the whole apply). AUR-only packages (e.g.
-  blueberry) go in the yay step.
+  package too: `alpaca-proxy` once wasn't, which stopped the whole apply). Except a user unit whose
+  package the playbook installs: that script runs before the playbook, so the playbook enables it
+  (`become: false`, `scope: user`), like `lemond` in `system/tasks/npu.yml`. AUR-only packages
+  (e.g. blueberry) go in the yay step.
 - `install-packages` passes only what `pacman -T` reports missing to `pacman -S`/`yay -S`. Never
   `-S --needed` the whole list: that upgrades every listed package with a newer version (a partial
   upgrade; yay rebuilds AUR ones), so each apply upgraded things. Upgrades are `yay -Syu`, by hand.

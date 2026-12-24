@@ -51,6 +51,14 @@ enabled_and_running() {
     enabled_and_running borg-backup.timer
 }
 
+@test "Lemonade serves LLMs on the NPU" {
+    # As in site.yml: only with an NPU this machine can use (not in the VM)
+    [ -d /sys/bus/pci/drivers/amdxdna ] && [ -e /dev/accel/accel0 ] || skip "no usable AMD NPU"
+    echo "lemond: $(systemctl --user is-enabled lemond.service 2>&1), $(systemctl --user is-active lemond.service 2>&1)"
+    systemctl --user is-enabled -q lemond.service
+    systemctl --user is-active -q lemond.service
+}
+
 @test "timeshift takes daily snapshots" {
     [ "$(findmnt -no FSTYPE /)" = btrfs ] || skip "/ is not btrfs"
     jq -e '.schedule_daily == "true" and .do_first_run == "false"' /etc/timeshift/timeshift.json

@@ -1,4 +1,22 @@
 {
   "$schema": "https://opencode.ai/config.json",
-  "plugin": ["opencode-claude-auth"]
+  "plugin": ["opencode-claude-auth"],
+  "provider": {
+    "lemonade": {
+      "npm": "@ai-sdk/openai-compatible",
+      "name": "Lemonade (NPU)",
+      "options": {
+        "baseURL": "http://localhost:13305/api/v1",
+        "apiKey": "lemonade"
+      },
+      "models": {
+        "qwen3.6-moe-35b-a3b-FLM": {
+          "name": "Qwen3.6 35B-A3B (NPU)",
+          "tool_call": true,
+          "reasoning": true,
+          "limit": { "context": 65536, "output": 8192 }
+        }
+      }
+    }
+  }
 }
