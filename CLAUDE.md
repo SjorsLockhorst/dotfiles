@@ -71,6 +71,10 @@ are `modify_` entries instead: chezmoi gets the live file on stdin and only sets
 script: Claude Code's key order stays) and `dot_config/btop/modify_btop.conf` (a template: the
 `chezmoi:modify-template` line inside, and no `.tmpl` suffix, or `.chezmoi.stdin` is missing).
 
+Claude Code has a second config folder: `~/.zshrc.local` runs it with `~/.claude-personal` inside
+`~/projects`. chezmoi only manages `~/.claude/settings.json`, so make a change to hooks or plugins
+in `~/.claude-personal/settings.json` by hand too.
+
 ## State that lives OUTSIDE this repo (not chezmoi-managed)
 Some runtime state affects behavior but is not in this repo, so it won't move with `apply`:
 - `~/.config/nvim/lazy-lock.json` — lazy.nvim plugin lockfile (pins plugin commits/branches).
