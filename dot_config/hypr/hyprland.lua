@@ -247,6 +247,8 @@ hl.bind("SUPER + L",         hl.dsp.exec_cmd("hyprlock"))
 -- Theme picker and next wallpaper (same keys as omarchy)
 hl.bind("SUPER + CTRL + SHIFT + SPACE", hl.dsp.exec_cmd("$HOME/.local/bin/theme-menu"))
 hl.bind("SUPER + CTRL + SPACE",         hl.dsp.exec_cmd("$HOME/.local/bin/theme-bg-next"))
+-- Install or remove packages (fuzzy, repos and AUR)
+hl.bind("SUPER + P",         hl.dsp.exec_cmd("$HOME/.local/bin/pkg menu"))
 hl.bind(mainMod .. " + B",   hl.dsp.exec_cmd("gtk-launch $(xdg-settings get default-web-browser)"))
 hl.bind(mainMod .. " + SHIFT + B", hl.dsp.exec_cmd("pkill -SIGUSR1 -x waybar"))  -- show/hide the bar
 

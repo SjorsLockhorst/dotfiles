@@ -303,6 +303,15 @@ Some runtime state affects behavior but is not in this repo, so it won't move wi
 - Don't join the `informant` group to skip the sudo: root unpickles that group-writable file, so
   whoever can write it can become root.
 
+## Browsing packages (`pkg`)
+- `pkg install|aur|remove` (`dot_local/bin/executable_pkg`): fzf over pacman and yay, after omarchy's
+  `omarchy-pkg-*`. SUPER+P (`pkg menu`) picks the mode with rofi and opens a terminal.
+- No `--noconfirm`, unlike omarchy: it would skip yay's PKGBUILD review and the list of
+  dependencies `-Rns` takes along.
+- It ends by naming picks that aren't in the dotfiles' package lists (or, removed, still are).
+- Test it without a terminal: `FZF_DEFAULT_OPTS="--select-1 --exit-0 --query='...'"`, with `sudo`/`yay` stubs
+  in `PATH` (`test/tests/40-tools.bats`).
+
 ## Backups (borg)
 - One-time setup (borgbackup user, keys, repos, `/home/borgbackup/backup_<target>.sh`) is done by the
   `dot_playbooks/` ansible playbooks, run by hand. Not part of `chezmoi apply`.

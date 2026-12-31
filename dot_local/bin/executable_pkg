@@ -1,0 +1,88 @@
+#!/bin/bash
+# Fuzzy-find packages to install or remove, like omarchy's omarchy-pkg-*:
+#   pkg install   from the official repos
+#   pkg aur       from the AUR
+#   pkg remove    what was installed explicitly (not dependencies)
+#   pkg menu      pick one of those with rofi, opens a terminal (SUPER+P)
+# No --noconfirm: pacman and yay still ask, and yay offers the PKGBUILD.
+set -euo pipefail
+
+# pick <preview command> [fzf options]: list on stdin, picked names on stdout.
+# The sleep skips lookups while scrolling: fzf kills a preview once you move on.
+pick() {
+    local preview=$1
+    shift
+    fzf --multi --scheme=path \
+        --preview "sleep 0.1; $preview" --preview-window 'down:65%:wrap' \
+        --preview-label ' tab: select more, alt-j/k: scroll, alt-p: hide ' --preview-label-pos bottom \
+        --bind 'alt-j:preview-down,alt-k:preview-up,alt-d:preview-half-page-down,alt-u:preview-half-page-up' \
+        --bind 'alt-p:toggle-preview' "$@" | cut -d' ' -f1
+}
+
+# in_dotfiles <package>: is it in one of the dotfiles' package lists?
+in_dotfiles() {
+    local src
+    src=$(chezmoi source-path)
+    grep -qxF -e "$(printf '\t')\"$1\"" "$src/.chezmoiscripts/run_onchange_before_install-packages.sh.tmpl" \
+        || awk -v p="$1" '$1 == "-" && $2 == p { found = 1 } END { exit !found }' "$src/system/vars/Archlinux.yml"
+}
+
+# From the menu, the terminal closes when this script ends.
+finish() {
+    [[ -z ${PKG_WAIT:-} ]] || read -rsp $'\nPress Enter to close' || true
+}
+
+mode=${1:-}
+case $mode in
+    install)
+        list() { pacman -Sl | awk '{ print $1 "/" $2 ($4 ? " [installed]" : "") }'; }
+        choose() { pick 'pacman -Sii {1}'; }
+        run() { sudo pacman -S -- "$@"; }
+        ;;
+    aur)
+        list() { yay -Sla | awk '{ print $1 "/" $2 ($4 ? " [installed]" : "") }'; }
+        choose() {
+            pick 'yay -Siia {1}' \
+                --preview-label ' tab: select more, alt-b: PKGBUILD, alt-i: info, alt-j/k: scroll, alt-p: hide ' \
+                --bind 'alt-b:change-preview(sleep 0.1; yay -Gpa {1}),alt-i:change-preview(sleep 0.1; yay -Siia {1})'
+        }
+        run() { yay -S -- "$@"; }
+        ;;
+    remove)
+        list() { pacman -Qqe; }
+        choose() { pick 'pacman -Qi {1}' --color 'pointer:red,marker:red'; }
+        run() { sudo pacman -Rns -- "$@"; }
+        ;;
+    menu)
+        choice=$(printf '%s\n' Install 'Install from AUR' Remove | rofi -dmenu -i -no-custom -p Packages) || exit 0
+        case $choice in
+            Install) mode=install ;;
+            'Install from AUR') mode=aur ;;
+            Remove) mode=remove ;;
+            *) exit 0 ;;
+        esac
+        PKG_WAIT=1 exec kitty --title "pkg $mode" "$HOME/.local/bin/pkg" "$mode"
+        ;;
+    *)
+        echo "usage: pkg install|aur|remove|menu" >&2
+        exit 2
+        ;;
+esac
+
+# Esc in fzf: nothing picked, nothing to do
+picked=$(list | choose) || true
+[[ -n $picked ]] || exit 0
+mapfile -t pkgs <<<"$picked"
+trap finish EXIT
+run "${pkgs[@]}"
+
+# A reinstall only brings back what the dotfiles list, and an apply also
+# brings back a removed package that is still listed.
+names=("${pkgs[@]##*/}")
+for p in "${names[@]}"; do
+    if [[ $mode == remove ]]; then
+        ! in_dotfiles "$p" || echo "Still in the dotfiles' package lists: $p"
+    else
+        in_dotfiles "$p" || echo "Not in the dotfiles' package lists: $p"
+    fi
+done
