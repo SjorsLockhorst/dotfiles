@@ -1,7 +1,7 @@
 #!/bin/bash
 # Runs in the VM as the user (test/vm/run.sh, dotfiles phase): bootstrap the
 # dotfiles like on a new machine, then run the bats tests in /tests. run.sh
-# puts the repo in /src and the age keys in /run/secrets (a RAM disk),
+# puts the repo in /src and the age key in /run/secrets (a RAM disk),
 # and fetches the logs from /out afterwards.
 #
 # Env: CHEZMOI_EMAIL and CHEZMOI_PROMPT_BOOL, the answers to
@@ -11,9 +11,9 @@ set -uo pipefail
 
 OUT=/out
 
-# The keys at chezmoi's usual place: the decrypt-private-key script then skips
-# its passphrase prompts.
-install -D -m 600 -t "$HOME/.config/chezmoi" /run/secrets/key*.txt
+# The key at chezmoi's usual place: the decrypt-private-key script then skips
+# its passphrase prompt.
+install -D -m 600 -t "$HOME/.config/chezmoi" /run/secrets/key-pq.txt
 
 init_args=(init --apply --no-tty
     --promptString "email=$CHEZMOI_EMAIL"

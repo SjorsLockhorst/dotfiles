@@ -1,15 +1,13 @@
 #!/bin/sh
-# The age keys that decrypt the encrypted files, each from its passphrase-protected
-# copy in the repo. Asks only for a key this machine doesn't have yet.
+# The age key that decrypts the encrypted files, from its passphrase-protected copy
+# in the repo. Asks only when this machine doesn't have it yet.
 set -e
 umask 077
 
-dir="${HOME}/.config/chezmoi"
-mkdir -p "$dir"
-for key in key-pq.txt key.txt; do
-    if [ ! -f "$dir/$key" ]; then
-        echo "Decrypting $key.age: enter its passphrase"
-        chezmoi age decrypt --output "$dir/$key" --passphrase "{{ .chezmoi.sourceDir }}/$key.age"
-        chmod 600 "$dir/$key"
-    fi
-done
+key="${HOME}/.config/chezmoi/key-pq.txt"
+if [ ! -f "$key" ]; then
+    mkdir -p "$(dirname "$key")"
+    echo "Decrypting key-pq.txt.age: enter its passphrase"
+    chezmoi age decrypt --output "$key" --passphrase "{{ .chezmoi.sourceDir }}/key-pq.txt.age"
+    chmod 600 "$key"
+fi

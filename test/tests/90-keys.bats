@@ -1,8 +1,8 @@
 #!/usr/bin/env bats
 # Getting the encrypted SSH key back on a new machine, with the repo's own config
-# template and decrypt script. run.sh hands the VM the real age keys, so that
-# apply never asks a passphrase: here a throwaway repo with throwaway keys does.
-# With the real passphrases: test/recovery.sh, by hand.
+# template and decrypt script. run.sh hands the VM the real age key, so that
+# apply never asks a passphrase: here a throwaway repo with a throwaway key does.
+# With the real passphrase: test/recovery.sh, by hand.
 load helpers
 
 # chezmoi's prompt needs a real terminal: a private tmux server types into it.
@@ -38,7 +38,6 @@ setup_file() {
     src=$(chezmoi source-path)
     mkdir -p keys repo/.chezmoiscripts repo/private_dot_ssh
     age-keygen -pq -o keys/key-pq.txt
-    age-keygen -pq=false -o keys/key.txt
     ssh-keygen -q -t ed25519 -N 'ssh pass' -f keys/id_ed25519
     cp "$src/.chezmoiignore" repo/
     cp "$src"/.chezmoiscripts/*decrypt-private-key* repo/.chezmoiscripts/
@@ -48,12 +47,10 @@ setup_file() {
         -o repo/private_dot_ssh/encrypted_private_id_ed25519.age keys/id_ed25519
 
     term new-session -d -s t -x 130 -y 40 'sleep 600'
-    for key in key-pq key; do
-        start "mk-$key" "age -p -a -o repo/$key.txt.age keys/$key.txt"
-        answer "mk-$key" 'Enter passphrase' "$key pass"
-        answer "mk-$key" 'Confirm passphrase' "$key pass"
-        finish "mk-$key"
-    done
+    start mk "age -p -a -o repo/key-pq.txt.age keys/key-pq.txt"
+    answer mk 'Enter passphrase' 'age pass'
+    answer mk 'Confirm passphrase' 'age pass'
+    finish mk
 }
 
 teardown_file() {
@@ -74,30 +71,27 @@ init_args='--promptString email=a@b --promptBool zsh=true,nvim=true,plasma_i3=fa
 @test "a new machine gets the SSH key back with only the passphrases" {
     new_home new
     start new "$clean chezmoi init --apply $init_args"
-    answer new 'Decrypting key-pq.txt.age' 'key-pq pass'
-    answer new 'Decrypting key.txt.age' 'key pass'
+    answer new 'Decrypting key-pq.txt.age' 'age pass'
     finish new
     cmp "$home/.ssh/id_ed25519" "$BATS_FILE_TMPDIR/keys/id_ed25519"
-    for f in .ssh/id_ed25519 .config/chezmoi/key-pq.txt .config/chezmoi/key.txt; do
+    for f in .ssh/id_ed25519 .config/chezmoi/key-pq.txt; do
         [ "$(stat -c %a "$home/$f")" = 600 ]
     done
-    # The encrypted keys stay in the repo
+    # The encrypted key stays in the repo
     [ -z "$(find "$home" -maxdepth 1 -name 'key*')" ]
 }
 
-@test "a machine with only the old key is asked just the new passphrase" {
+@test "a machine set up with the previous age key only has to give the new passphrase" {
     new_home old
-    install -D -m 600 "$BATS_FILE_TMPDIR/keys/key.txt" "$home/.config/chezmoi/key.txt"
+    mkdir -p "$home/.config/chezmoi"
+    age-keygen -pq=false -o "$home/.config/chezmoi/key.txt"
     printf '%s\n' 'encryption = "age"' '[age]' 'identity = "~/.config/chezmoi/key.txt"' '[data]' \
         'email = "kept@example.com"' 'zsh = true' 'nvim = true' 'plasma_i3 = false' 'hyprland = true' \
         'gui_packages = false' 'latex = false' 'obsidian = false' 'backup = true' \
         >"$home/.config/chezmoi/chezmoi.toml"
     start old "$clean sh -c 'chezmoi init && chezmoi apply'"
-    answer old 'Decrypting key-pq.txt.age' 'key-pq pass'
-    run finish old
-    echo "$output"
-    [ "$status" -eq 0 ]
-    [[ $output != *'Decrypting key.txt.age'* ]]
+    answer old 'Decrypting key-pq.txt.age' 'age pass'
+    finish old
     cmp "$home/.ssh/id_ed25519" "$BATS_FILE_TMPDIR/keys/id_ed25519"
     # Its earlier answers are kept
     grep -q 'kept@example.com' "$home/.config/chezmoi/chezmoi.toml"
@@ -119,8 +113,6 @@ init_args='--promptString email=a@b --promptBool zsh=true,nvim=true,plasma_i3=fa
     src=$(chezmoi source-path)
     checked=0
     while read -r f; do
-        # Encrypted to the old key; until it's revoked
-        [[ $f == */encrypted_private_id_rsa.age ]] && continue
         kinds=$(sed '/^-----/d' "$f" | base64 -d | head -c 8192 | grep -aoE '^-> [A-Za-z0-9]+' | sort -u)
         echo "$f: $kinds"
         [ "$kinds" = '-> mlkem768x25519' ]

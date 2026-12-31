@@ -1,6 +1,5 @@
 .oh-my-zsh/cache/**
 util/
-key.txt.age
 key-pq.txt.age
 # System config, applied by system-apply (Ansible), not a dotfile
 system/

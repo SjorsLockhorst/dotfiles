@@ -16,24 +16,23 @@
 }
 
 @test "nothing left to apply (chezmoi diff is empty)" {
-    # Not `run`, which adds stderr: age warns there about a file for an old-style key
+    # Not `run`, which adds stderr (age's warnings). Encrypted files are compared but
+    # not printed: a failed run once left a private key in the log.
     diff=$(chezmoi diff --no-pager)
-    echo "$diff"
+    chezmoi diff --no-pager --exclude encrypted
     [ -z "$diff" ]
 }
 
 @test "a second apply succeeds and changes nothing" {
     chezmoi apply --no-tty </dev/null
     diff=$(chezmoi diff --no-pager)
-    echo "$diff"
+    chezmoi diff --no-pager --exclude encrypted
     [ -z "$diff" ]
 }
 
 @test "encrypted files are decrypted" {
-    for key in id_ed25519 id_rsa; do
-        [ "$(stat -c %a ~/.ssh/$key)" = 600 ]
-        head -1 ~/.ssh/$key | grep -q 'PRIVATE KEY'
-    done
+    [ "$(stat -c %a ~/.ssh/id_ed25519)" = 600 ]
+    head -1 ~/.ssh/id_ed25519 | grep -q 'PRIVATE KEY'
 }
 
 @test "the SSH key has a passphrase" {

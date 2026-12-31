@@ -7,8 +7,8 @@ the deployed copies, **not** the files in this repo.
 ## Open work (as of 2026-11-19; delete an item once it's done)
 In the repo:
 - Run `test/vm/run.sh --save` once: the hyprland phase's renderer test (reads Hyprland's own log)
-  and `test/vm/show.sh` haven't been through a full run yet. The saved VM in
-  `~/.cache/dotfiles-vm/saved/` came from a run where only that test failed.
+  and `test/vm/show.sh` haven't been through a full run yet. There's no saved VM now: the
+  old one held the revoked keys.
 - Pin what a fresh install fetches unpinned: the oh-my-zsh installer (`curl | sh` from master),
   yay (AUR HEAD), vim-plug (master). nvm and the omarchy themes are pinned already.
 - Optional: an ALT passthrough submap in `dot_config/hypr/hyprland.lua` (Hyprland FAQ), so ALT
@@ -16,14 +16,6 @@ In the repo:
   free. Test it in the VM first.
 - Optional: Secure Boot with own keys (`sbctl`). The EFI partition (GRUB) is the only unencrypted
   part; OVMF can test it in the VM.
-
-- Move to the post-quantum age key and a new SSH key (started 2026-12-31). Done: the new age key and
-  `id_ed25519` in chezmoi, the SSH agent for GitHub, the new public key on GitHub and every server
-  that was online (next to the old one), `test/recovery.sh`, a full `test/vm/run.sh`. Left: other
-  machines that use this repo (pull, `chezmoi init`, `chezmoi apply`); then revoke `id_rsa` on GitHub
-  and in each server's `authorized_keys` (the storage box may also have it in SSH2 format), and drop
-  it from the repo and the tests (`00-apply.bats`, `90-keys.bats`), with `key.txt.age`, the old
-  identity and the saved VM.
 
 On the laptop (not in the repo):
 - Once a password login shows no keyring prompt, delete the backup
@@ -99,20 +91,22 @@ Some runtime state affects behavior but is not in this repo, so it won't move wi
   `dot_config/nvim/lua/base/theme.lua`.
 
 ## Encrypted files (age)
-- The repo is public, so anyone can keep its encrypted files. They're encrypted only to the
-  post-quantum key (`age-keygen -pq`); never add the old X25519 key as a second recipient. A secret
-  once encrypted to the old key has to be replaced, not re-encrypted: git history keeps the old file.
-- The plain keys live in `~/.config/chezmoi/` (`key-pq.txt`, `key.txt`), never in the repo. Their
-  passphrase-protected copies (`key*.txt.age`) are in the repo root; a new machine asks each
-  passphrase once (`run_once_before_z-decrypt-private-key.sh.tmpl`).
+- The repo is public, so anyone can keep its encrypted files and crack them later: they're encrypted
+  to a post-quantum key. A secret once encrypted to a weaker key has to be replaced, not
+  re-encrypted: git history keeps the old file. That's why `id_rsa` and its age key were revoked
+  everywhere on 2026-12-31 and replaced by `id_ed25519` and `key-pq.txt`.
+- The plain key lives in `~/.config/chezmoi/key-pq.txt`, never in the repo. Its passphrase-protected
+  copy (`key-pq.txt.age`) is in the repo root; a new machine asks the passphrase once
+  (`run_once_before_z-decrypt-private-key.sh.tmpl`).
 - An existing machine: pull, `chezmoi init` (regenerates the config, asks only what it doesn't know),
   `chezmoi apply`. An `age` in `PATH` older than 1.3 can't read these files; without one, chezmoi
   uses its built-in age, which can.
-- Don't pipe `chezmoi age decrypt --passphrase`: its prompt goes to stdout. Use `--output`.
 - `age-keygen` makes post-quantum keys by default since 1.4; an old-style one needs `-pq=false`.
+- Don't pipe `chezmoi age decrypt --passphrase`: its prompt goes to stdout. Use `--output`.
+- `chezmoi diff` prints decrypted files. In tests and logs use `--exclude encrypted`.
 - Tests: `test/tests/90-keys.bats` (in the VM test) recovers a throwaway SSH key with throwaway
-  passphrases, as a new machine and as one that only has the old key, and checks that no encrypted
-  file is for an old-style key. The VM's own apply doesn't ask: `run.sh` hands it the age keys.
+  passphrases, as a new machine and as one with the previous age key, and checks that no encrypted
+  file is for an old-style key. The VM's own apply doesn't ask: `run.sh` hands it the age key.
 - `test/recovery.sh`, by hand: the same with the real passphrases and the pushed repo, up to a GitHub
   login. Run it after changing a key or passphrase, and before revoking an old key.
 - chezmoi's passphrase prompt queries the terminal, and a bare pty garbles the answer: the tests type
@@ -240,7 +234,7 @@ Some runtime state affects behavior but is not in this repo, so it won't move wi
   - base: boot, type the LUKS passphrase at GRUB on the serial console, `test/vm/tests/base.bats`.
   - dotfiles: `test/vm/dotfiles.sh` runs `chezmoi init --apply` with THIS machine's `chezmoi data`
     as prompt answers, then `test/tests/` (the repo in `/src`, the tests in `/tests`, logs in
-    `/out`; the age keys in `/run/secrets`, a RAM disk). `--remote` tests the pushed repo instead of
+    `/out`; the age key in `/run/secrets`, a RAM disk). `--remote` tests the pushed repo instead of
     the working tree.
   - reboot: boot again, `test/vm/tests/rebooted.bats`: what only a real boot shows (TRIM through
     LUKS, GRUB's theme and fonts, the login screen, a timeshift snapshot, the docker group).
@@ -259,7 +253,7 @@ Some runtime state affects behavior but is not in this repo, so it won't move wi
   stopped and prints the ssh command. Without it the disk is deleted at the end: after the dotfiles
   phase it holds the decrypted SSH key.
 - `--save` keeps a fully passing VM in `~/.cache/dotfiles-vm/saved/` (mode 700; ~9 GB; it holds the
-  decrypted SSH key and the age keys, as the laptop does). `test/vm/show.sh` boots it in a window
+  decrypted SSH key and the age key, as the laptop does). `test/vm/show.sh` boots it in a window
   (GTK, virgl) and types the LUKS passphrase; log in with the install user and `vm-test-user`. A
   session runs on a throwaway qcow2 layer unless `--persist`. Inside Hyprland, the host's Hyprland
   takes SUPER shortcuts first (Hyprland FAQ: a passthrough submap).

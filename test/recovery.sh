@@ -21,17 +21,14 @@ src=$new/.local/share/chezmoi
 echo "commit: $(git -C "$src" log -1 --format='%h %s')"
 [[ ! -e $new/.config/chezmoi/key-pq.txt && ! -e $new/.ssh ]] && echo "no keys here yet"
 
-step "2/4 The decrypt script asks for the age passphrases"
+step "2/4 The decrypt script asks for the age passphrase"
 find "$src/.chezmoiscripts" -type f ! -name '*decrypt-private-key*' -delete
 as_new chezmoi apply --include scripts
 
-step "3/4 chezmoi decrypts the SSH keys"
+step "3/4 chezmoi decrypts the SSH key"
 as_new chezmoi apply "$new/.ssh"
-for k in id_ed25519 id_rsa; do
-    [[ -f $new/.ssh/$k ]] || continue
-    cmp -s "$new/.ssh/$k" "$real/.ssh/$k" && echo "$k: same as on this machine" \
-        || { echo "$k: DIFFERENT from this machine's"; exit 1; }
-done
+cmp -s "$new/.ssh/id_ed25519" "$real/.ssh/id_ed25519" && echo "same as on this machine" \
+    || { echo "DIFFERENT from this machine's"; exit 1; }
 
 step "4/4 Log in to GitHub with the decrypted key (asks the SSH passphrase)"
 out=$(as_new ssh -F none -i "$new/.ssh/id_ed25519" -o IdentitiesOnly=yes -o IdentityAgent=none \
