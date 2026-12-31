@@ -7,3 +7,7 @@ test/out/
 # The managed ~/.gitignore_global ignores opencode.json everywhere, but this
 # repo's own opencode config must be committed
 !dot_config/opencode/opencode.json
+
+# The plain age keys belong in ~/.config/chezmoi; only their .age copies go in git
+key.txt
+key-pq.txt

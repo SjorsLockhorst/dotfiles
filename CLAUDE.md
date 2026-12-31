@@ -17,6 +17,13 @@ In the repo:
 - Optional: Secure Boot with own keys (`sbctl`). The EFI partition (GRUB) is the only unencrypted
   part; OVMF can test it in the VM.
 
+- Move to the post-quantum age key and a new SSH key (started 2026-12-31). Done: `key-pq.txt.age`,
+  config, decrypt script, `id_ed25519` (with a passphrase) in chezmoi. Left: `~/.ssh/config` plus
+  `gcr-ssh-agent.socket` (passphrase remembered for GitHub only); the new public key on GitHub, NAS,
+  storage box and other hosts; other machines; a recovery rehearsal. Only then revoke `id_rsa`
+  everywhere and drop it, `key.txt.age`, the old identity and the saved VM. Also adapt
+  `test/tests/00-apply.bats` (expects `id_rsa`) and do a full `test/vm/run.sh`.
+
 On the laptop (not in the repo):
 - Once a password login shows no keyring prompt, delete the backup
   `~/.local/share/keyrings.bak-2026-11-19` (the keyrings before the merge). The `passwd` line of
@@ -89,6 +96,20 @@ Some runtime state affects behavior but is not in this repo, so it won't move wi
 - The colorscheme is NOT set in nvim config: it follows the desktop theme (see Themes).
   Per-colorscheme preferences (e.g. catppuccin integrations) go in `overrides` in
   `dot_config/nvim/lua/base/theme.lua`.
+
+## Encrypted files (age)
+- The repo is public, so anyone can keep its encrypted files. They're encrypted only to the
+  post-quantum key (`age-keygen -pq`); never add the old X25519 key as a second recipient. A secret
+  once encrypted to the old key has to be replaced, not re-encrypted: git history keeps the old file.
+- The plain keys live in `~/.config/chezmoi/` (`key-pq.txt`, `key.txt`), never in the repo. Their
+  passphrase-protected copies (`key*.txt.age`) are in the repo root; a new machine asks each
+  passphrase once (`run_once_before_z-decrypt-private-key.sh.tmpl`).
+- An existing machine: pull, `chezmoi init` (regenerates the config, asks only what it doesn't know),
+  `chezmoi apply`. An `age` in `PATH` older than 1.3 can't read these files; without one, chezmoi
+  uses its built-in age, which can.
+- Don't pipe `chezmoi age decrypt --passphrase`: its prompt goes to stdout. Use `--output`.
+- Testing passphrase prompts: in a private tmux server (`tmux -S <socket> -f /dev/null`, `send-keys`).
+  chezmoi's prompt queries the terminal, and a bare pty garbles the answer.
 
 ## Zsh
 - Machine-specific / work-only shell config goes in `~/.zshrc.local` (NOT chezmoi-managed,
@@ -201,7 +222,7 @@ Some runtime state affects behavior but is not in this repo, so it won't move wi
   - base: boot, type the LUKS passphrase at GRUB on the serial console, `test/vm/tests/base.bats`.
   - dotfiles: `test/vm/dotfiles.sh` runs `chezmoi init --apply` with THIS machine's `chezmoi data`
     as prompt answers, then `test/tests/` (the repo in `/src`, the tests in `/tests`, logs in
-    `/out`; the age key in `/run/secrets`, a RAM disk). `--remote` tests the pushed repo instead of
+    `/out`; the age keys in `/run/secrets`, a RAM disk). `--remote` tests the pushed repo instead of
     the working tree.
   - reboot: boot again, `test/vm/tests/rebooted.bats`: what only a real boot shows (TRIM through
     LUKS, GRUB's theme and fonts, the login screen, a timeshift snapshot, the docker group).
@@ -220,7 +241,7 @@ Some runtime state affects behavior but is not in this repo, so it won't move wi
   stopped and prints the ssh command. Without it the disk is deleted at the end: after the dotfiles
   phase it holds the decrypted SSH key.
 - `--save` keeps a fully passing VM in `~/.cache/dotfiles-vm/saved/` (mode 700; ~9 GB; it holds the
-  decrypted SSH key and the age key, as the laptop does). `test/vm/show.sh` boots it in a window
+  decrypted SSH key and the age keys, as the laptop does). `test/vm/show.sh` boots it in a window
   (GTK, virgl) and types the LUKS passphrase; log in with the install user and `vm-test-user`. A
   session runs on a throwaway qcow2 layer unless `--persist`. Inside Hyprland, the host's Hyprland
   takes SUPER shortcuts first (Hyprland FAQ: a passthrough submap).

@@ -26,7 +26,7 @@
 # test/out/vm/ gets each phase's log, the serial console, the journal and
 # failed units of every boot, and screenshots: grub.png, login.png,
 # desktop.png, and failed.png when something fails. Needs qemu-desktop,
-# edk2-ovmf, libisoburn, KVM and the age key. The ISO is cached in
+# edk2-ovmf, libisoburn, KVM and the age keys. The ISO is cached in
 # ~/.cache/dotfiles-vm.
 set -euo pipefail
 
@@ -36,7 +36,8 @@ REPO=$(cd "$VM_DIR/../.." && pwd)
 source "$VM_DIR/lib.sh"
 OUT=$REPO/test/out/vm
 SSH_KEY=$OUT/id_ed25519
-KEY=$HOME/.config/chezmoi/key.txt
+KEY_DIR=$HOME/.config/chezmoi
+KEYS=(key-pq.txt key.txt)
 MIRROR=https://geo.mirror.pkgbuild.com/iso
 
 config=$REPO/install/fw13.conf
@@ -60,7 +61,9 @@ while [[ $# -gt 0 ]]; do
 done
 encryption=$(source "$config"; echo "$ENCRYPTION")
 user=$(source "$config"; echo "$USERNAME")
-[[ -f $KEY ]] || { echo "No age key at $KEY" >&2; exit 1; }
+for key in "${KEYS[@]}"; do
+    [[ -f $KEY_DIR/$key ]] || { echo "No age key at $KEY_DIR/$key" >&2; exit 1; }
+done
 require_virgl
 refuse_if_running
 
@@ -290,10 +293,11 @@ dotfiles_phase() {
     prompt_bool=$(jq -r '[to_entries[] | select(.value | type == "boolean")
         | "\(.key)=\(.value)"] | join(",")' <<<"$data")
     # Where dotfiles.sh and test/tests look: the repo in /src, the tests in
-    # /tests, the logs in /out. The age key goes to /run, a RAM disk.
+    # /tests, the logs in /out. The age keys go to /run, a RAM disk.
     vm_ssh "sudo install -d -o $user -g $user /src /out \
-        && sudo install -D -m 600 -o $user /dev/stdin /run/secrets/key.txt \
-        && sudo ln -sfn /src/test/tests /tests" <"$KEY" || return 1
+        && sudo install -d -m 700 -o $user /run/secrets \
+        && sudo ln -sfn /src/test/tests /tests" || return 1
+    tar -C "$KEY_DIR" -cf - "${KEYS[@]}" | vm_ssh "tar -C /run/secrets -xf -" || return 1
     tar -C "$REPO" --exclude=./test/out -cf - . | vm_ssh "tar -C /src -xf -" || return 1
     echo "    takes ~15 min; follow it with: tail -f $OUT/dotfiles.log"
     vm_ssh "CHEZMOI_EMAIL='$email' CHEZMOI_PROMPT_BOOL='$prompt_bool' DOTFILES_REMOTE='$remote' \
