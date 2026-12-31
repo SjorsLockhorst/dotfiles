@@ -18,11 +18,10 @@ In the repo:
   part; OVMF can test it in the VM.
 
 - Move to the post-quantum age key and a new SSH key (started 2026-12-31). Done: `key-pq.txt.age`,
-  config, decrypt script, `id_ed25519` (with a passphrase) in chezmoi. Left: `~/.ssh/config` plus
-  `gcr-ssh-agent.socket` (passphrase remembered for GitHub only); the new public key on GitHub, NAS,
-  storage box and other hosts; other machines; a recovery rehearsal. Only then revoke `id_rsa`
-  everywhere and drop it, `key.txt.age`, the old identity and the saved VM. Also adapt
-  `test/tests/00-apply.bats` (expects `id_rsa`) and do a full `test/vm/run.sh`.
+  config, decrypt script, `id_ed25519` (with a passphrase) in chezmoi, the SSH agent and
+  `~/.ssh/config`. Left: the new public key on GitHub, NAS, storage box and other hosts; other machines; a recovery rehearsal. Only then revoke `id_rsa`
+  everywhere and drop it (also from `test/tests/00-apply.bats`),
+  `key.txt.age`, the old identity and the saved VM. Also do a full `test/vm/run.sh`.
 
 On the laptop (not in the repo):
 - Once a password login shows no keyring prompt, delete the backup
@@ -163,6 +162,17 @@ Some runtime state affects behavior but is not in this repo, so it won't move wi
   another way leaves the keyring on the old one: then it prompts after every login.
 - Diagnosing: gcr-prompter logs `starting password prompt` to the user journal, once per prompt.
   `alpaca` asks for secrets before Hyprland is up; that prompt fails (`cannot open display`) harmlessly.
+
+## SSH
+- `~/.ssh/id_ed25519` has a passphrase. For `github.com` only, `~/.ssh/config` uses gcr's agent
+  (`gcr-ssh-agent.socket`, `system/tasks/keyring.yml`), which keeps the passphrase in the `login`
+  keyring once "Automatically unlock this key" is ticked. Other hosts ask every time.
+- That agent offers every key in `~/.ssh` without `ssh-add`, also those of other GitHub accounts:
+  a host that uses it needs `IdentitiesOnly yes`, or it can log in as the wrong account. With several
+  `IdentityFile`s, the agent's order decides which key goes first, not the config's.
+- Hosts that shouldn't be public go in `~/.ssh/config.local` (NOT chezmoi-managed, included first).
+- Forget the saved passphrase: `secret-tool clear unique ssh-store:$HOME/.ssh/id_ed25519`, then
+  `systemctl --user restart gcr-ssh-agent.service` (the running agent still holds the key).
 
 ## Hyprland (Lua config)
 - Hyprland 0.57 loads `dot_config/hypr/hyprland.lua` (its log says which file). The `hl.*` API's

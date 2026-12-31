@@ -1,0 +1,10 @@
+# This machine's own hosts, not in the (public) dotfiles. First, so they win.
+Include config.local
+
+# The agent keeps this key's passphrase in the login keyring (tick "Automatically
+# unlock this key" once). Other hosts don't use it: they ask every time.
+# IdentitiesOnly: the agent offers every key in ~/.ssh, also other accounts' keys.
+Host github.com
+    IdentityFile ~/.ssh/id_ed25519
+    IdentitiesOnly yes
+    IdentityAgent /run/user/%i/gcr/ssh

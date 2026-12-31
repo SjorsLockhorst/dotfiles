@@ -77,6 +77,15 @@ setup() {
     [ -n "$kr" ] && [ "$kr" -gt "$inc" ]
 }
 
+@test "the SSH agent that remembers passphrases runs, for GitHub only" {
+    systemctl --user is-enabled -q gcr-ssh-agent.socket
+    systemctl --user is-active -q gcr-ssh-agent.socket
+    agent=$(ssh -G github.com | awk '$1 == "identityagent" { print $2 }')
+    echo "github.com uses agent: ${agent:-none}"
+    [ -S "$agent" ]
+    ! ssh -G example.com | grep -q '^identityagent'
+}
+
 @test "Steam's multilib repo is on" {
     pacman-conf --repo-list | grep -qx multilib
 }

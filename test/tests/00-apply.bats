@@ -28,6 +28,13 @@
 }
 
 @test "encrypted files are decrypted" {
-    [ -f ~/.ssh/id_rsa ]
-    head -1 ~/.ssh/id_rsa | grep -q 'PRIVATE KEY'
+    for key in id_ed25519 id_rsa; do
+        [ "$(stat -c %a ~/.ssh/$key)" = 600 ]
+        head -1 ~/.ssh/$key | grep -q 'PRIVATE KEY'
+    done
+}
+
+@test "the SSH key has a passphrase" {
+    run ssh-keygen -y -P '' -f ~/.ssh/id_ed25519
+    [ "$status" -ne 0 ]
 }

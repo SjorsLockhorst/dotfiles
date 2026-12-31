@@ -10,3 +10,15 @@
     regexp: '^-?password\s+optional\s+pam_gnome_keyring\.so'
     line: "-password\toptional\tpam_gnome_keyring.so use_authtok"
     insertafter: EOF
+
+# An SSH agent that asks a key's passphrase once and can keep it in the login
+# keyring. ~/.ssh/config uses it for GitHub only. Not in the user services
+# script: that runs before this playbook installs gcr-4.
+- name: The SSH agent that remembers passphrases runs
+  become: false
+  ansible.builtin.systemd_service:
+    name: gcr-ssh-agent.socket
+    scope: user
+    enabled: true
+    state: started
+    daemon_reload: "{{ system_packages_install is changed }}"
