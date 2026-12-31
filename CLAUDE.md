@@ -17,11 +17,13 @@ In the repo:
 - Optional: Secure Boot with own keys (`sbctl`). The EFI partition (GRUB) is the only unencrypted
   part; OVMF can test it in the VM.
 
-- Move to the post-quantum age key and a new SSH key (started 2026-12-31). Done: `key-pq.txt.age`,
-  config, decrypt script, `id_ed25519` (with a passphrase) in chezmoi, the SSH agent and
-  `~/.ssh/config`. Left: the new public key on GitHub, NAS, storage box and other hosts; other machines; a recovery rehearsal. Only then revoke `id_rsa`
-  everywhere and drop it (also from `test/tests/00-apply.bats`),
-  `key.txt.age`, the old identity and the saved VM. Also do a full `test/vm/run.sh`.
+- Move to the post-quantum age key and a new SSH key (started 2026-12-31). Done: the new age key and
+  `id_ed25519` in chezmoi, the SSH agent for GitHub, the new public key on GitHub and every server
+  that was online (next to the old one), `test/recovery.sh`, a full `test/vm/run.sh`. Left: other
+  machines that use this repo (pull, `chezmoi init`, `chezmoi apply`); then revoke `id_rsa` on GitHub
+  and in each server's `authorized_keys` (the storage box may also have it in SSH2 format), and drop
+  it from the repo and the tests (`00-apply.bats`, `90-keys.bats`), with `key.txt.age`, the old
+  identity and the saved VM.
 
 On the laptop (not in the repo):
 - Once a password login shows no keyring prompt, delete the backup
@@ -107,8 +109,14 @@ Some runtime state affects behavior but is not in this repo, so it won't move wi
   `chezmoi apply`. An `age` in `PATH` older than 1.3 can't read these files; without one, chezmoi
   uses its built-in age, which can.
 - Don't pipe `chezmoi age decrypt --passphrase`: its prompt goes to stdout. Use `--output`.
-- Testing passphrase prompts: in a private tmux server (`tmux -S <socket> -f /dev/null`, `send-keys`).
-  chezmoi's prompt queries the terminal, and a bare pty garbles the answer.
+- `age-keygen` makes post-quantum keys by default since 1.4; an old-style one needs `-pq=false`.
+- Tests: `test/tests/90-keys.bats` (in the VM test) recovers a throwaway SSH key with throwaway
+  passphrases, as a new machine and as one that only has the old key, and checks that no encrypted
+  file is for an old-style key. The VM's own apply doesn't ask: `run.sh` hands it the age keys.
+- `test/recovery.sh`, by hand: the same with the real passphrases and the pushed repo, up to a GitHub
+  login. Run it after changing a key or passphrase, and before revoking an old key.
+- chezmoi's passphrase prompt queries the terminal, and a bare pty garbles the answer: the tests type
+  into a private tmux server (`tmux -S <socket> -f /dev/null`, `send-keys`).
 
 ## Zsh
 - Machine-specific / work-only shell config goes in `~/.zshrc.local` (NOT chezmoi-managed,
