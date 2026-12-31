@@ -16,15 +16,17 @@
 }
 
 @test "nothing left to apply (chezmoi diff is empty)" {
-    run chezmoi diff --no-pager
-    [ "$status" -eq 0 ]
-    [ -z "$output" ]
+    # Not `run`, which adds stderr: age warns there about a file for an old-style key
+    diff=$(chezmoi diff --no-pager)
+    echo "$diff"
+    [ -z "$diff" ]
 }
 
 @test "a second apply succeeds and changes nothing" {
     chezmoi apply --no-tty </dev/null
-    run chezmoi diff --no-pager
-    [ -z "$output" ]
+    diff=$(chezmoi diff --no-pager)
+    echo "$diff"
+    [ -z "$diff" ]
 }
 
 @test "encrypted files are decrypted" {

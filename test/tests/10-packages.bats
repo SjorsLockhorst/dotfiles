@@ -4,13 +4,15 @@
 load helpers
 
 setup_file() {
-    # Render the install script with this machine's settings and pull the
-    # package names out of its pacman/yay lines, so this stays in sync with it.
+    # A part that finds nothing fails here, instead of leaving a shorter list
+    set -o pipefail
+    # Render the install script with this machine's settings and pull the package
+    # names out of its `install ...` and `missing ...` lines (pacman's and yay's).
     {
         chezmoi execute-template \
             <~/.local/share/chezmoi/.chezmoiscripts/run_onchange_before_install-packages.sh.tmpl \
-            | grep -E '^\s*(sudo pacman|yay) -S' \
-            | sed -E 's/.*--needed//' | tr ' ' '\n' | grep -E '^[a-z0-9][a-z0-9@._+-]*$'
+            | grep -oE '^install .*|<\(missing [^)]*' | sed -E 's/^(install|<\(missing) //' \
+            | tr ' ' '\n' | grep -E '^[a-z0-9][a-z0-9@._+-]*$'
         # npu: only with an AMD NPU, as in site.yml
         python3 -c '
 import os, sys, yaml
@@ -22,7 +24,10 @@ print("\n".join(p["base"] + (p["desktop"] if sys.argv[2] == "true" else []) + (p
 }
 
 @test "the install script lists packages" {
-    [ -s "$BATS_FILE_TMPDIR/packages" ]
+    # One of pacman's, one of the playbook's
+    for p in tmux reflector; do grep -qx "$p" "$BATS_FILE_TMPDIR/packages"; done
+    # And yay's, where there are any
+    [ "$(data hyprland)" = false ] || grep -qx zen-browser-bin "$BATS_FILE_TMPDIR/packages"
 }
 
 @test "yay is installed" {
